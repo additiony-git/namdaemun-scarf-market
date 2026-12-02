@@ -1,5 +1,6 @@
 import { CHAT_FEED_MS, CHAT_LIMIT, CHAT_MS, EMPTY_STOCK, JUNK, LOBBY_CHAT_LIMIT, LOBBY_CHAT_MS, MAP, MARKET_CAPACITY, MARKET_EXIT_MS, MARKET_ITEMS, PAWN_LISTING_LIMIT, PAWN_MAX_PRICE, RARE_PICKUP_MS, RARE_SCARVES, ROUND_CURRENCY, SPAWN, chatText, fit, isNightMarket, lastMarketClose, marketPayment, marketRare, marketSession, niceName, normalizeLook, roundCloth, roundStock, seoulDay, seoulDayStart } from '../game/catalog.mjs';
 import { verifyGoogleCredential } from './google.mjs';
+import { isChristmasMarket } from '../game/catalog.mjs';
 
 const defaultName = '새내기 손님';
 const presenceMs = 30_000;
@@ -335,7 +336,7 @@ export class Market {
     const revision = expired ? Math.max(scheduledRevision, expiryMinute * 1000 + (shortWindow ? 800 : 0)) : scheduledRevision;
     if (!open) return { ...session, stock: EMPTY_STOCK, goods: {}, rare: null, revision };
     const rare = marketRare(session)?.id ?? null;
-    const stock = roundStock(session.slot);
+    const stock = roundStock(session.slot, isChristmasMarket(now));
     if (rare) stock[rare] = 1;
     let used = 0;
     for (const { item, qty } of this.query('SELECT item, qty FROM cloth_sales WHERE round = ?', round)) {
@@ -457,7 +458,7 @@ export class Market {
         if (!open) return problem('개장하면 상품을 구매할 수 있어요.', 409);
         if (player.traded && now - player.traded < tradeMs) return problem('잠깐만요, 한 개씩 계산할게요.', 429);
         const inventory = this.inventory(now, session);
-        if (inventory.rare!==item.id && !roundCloth(session.slot).some(entry=>entry.id===item.id)) {
+        if (inventory.rare!==item.id && !roundCloth(session.slot, isChristmasMarket(now)).some(entry=>entry.id===item.id)) {
           return problem('이 상품은 이번 장에서 판매하지 않아요.', 409);
         }
         if (!inventory.stock[item.id]) {

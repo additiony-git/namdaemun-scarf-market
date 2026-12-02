@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { Market, endpoint } from '../server/market.mjs';
+import { CHRISTMAS_ITEMS, isChristmasMarket } from '../game/catalog.mjs';
 import { CHAT_FEED_MS, CHAT_MS, DEFAULT_LOOK, LOBBY_CHAT_MS, MARKET_CAPACITY, MARKET_DURATION, MARKET_EXIT_MS, RARE_PICKUP_MS, RARE_SCARVES, ROUND_CURRENCY, marketRare, marketSession, roundCloth, roundStock, seoulDay } from '../game/catalog.mjs';
 
 const midnight=Date.parse('2026-11-08T00:00:00+09:00');
@@ -23,6 +24,33 @@ function setup() {
   }
   return {create, db, close:()=>db.close()};
 }
+
+test('Christmas goods sell through December 25 in Seoul and stay in the basket after the event', t=>{
+  const data=setup();t.after(data.close);
+  const market=data.create();
+  const opens=Date.parse('2026-12-02T00:00:00+09:00');
+  const ends=Date.parse('2026-12-26T00:00:00+09:00');
+  const lastOpening=ends-3_600_000;
+  assert.deepEqual([opens-1,opens,ends-1,ends].map(isChristmasMarket),[false,true,true,false]);
+  for(const {id,count} of CHRISTMAS_ITEMS){
+    assert.equal(market.inventory(opens).stock[id],count);
+    assert.equal(market.inventory(lastOpening).stock[id],count);
+    assert.equal(market.inventory(ends).stock[id],0);
+  }
+  const guest=market.action({action:'join'},lastOpening);
+  const [mittens,scarf,hat]=CHRISTMAS_ITEMS;
+  const purchased=CHRISTMAS_ITEMS.reduce((_,item,index)=>{
+    const result=market.action({action:'buy',token:guest.token,item:item.id},lastOpening+500*(index+1));
+    assert.equal(result.stock[item.id],item.count-1);
+    return result;
+  },null);
+  assert.deepEqual(purchased.basket.map(row=>row.item),[hat.id,scarf.id,mittens.id]);
+  const next=market.action({action:'sync',token:guest.token},ends);
+  assert.equal(next.basket.length,3);
+  const rejected=market.action({action:'buy',token:guest.token,item:hat.id},ends+500);
+  assert.equal(rejected.status,409);
+  assert.match(rejected.error,/이번 장에서 판매하지/);
+});
 
 test('the Seoul calendar opens on every hour and closes ten minutes before the featured markets', ()=>{
   for(let hour=0;hour<24;hour++){

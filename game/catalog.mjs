@@ -67,10 +67,21 @@ const thirdCloth = [
   ]),
 ];
 const clothRounds = [firstCloth, secondCloth, thirdCloth];
-export const MARKET_ITEMS = [...clothRounds.flat(), ...RARE_SCARVES];
+const christmasStart = Date.parse('2026-12-02T00:00:00+09:00');
+const christmasEnd = Date.parse('2026-12-26T00:00:00+09:00');
+export const isChristmasMarket = now => now >= christmasStart && now < christmasEnd;
+export const CHRISTMAS_ITEMS = [
+  { id: 'christmas-mittens', group: 'mittens', name: '눈꽃 벙어리장갑', price: 850, count: 4, color: '#a82f3d', ink: '#fff0d5', detail: '손등에 하얀 눈꽃을 수놓은 벙어리장갑.' },
+  { id: 'christmas-scarf', group: 'scarf', name: '겨울 솔잎 목도리', price: 950, count: 4, color: '#33654e', ink: '#f2dbad', pattern: 'stripe', detail: '솔잎빛 바탕에 크림색 줄무늬를 넣은 목도리.' },
+  { id: 'christmas-hat', group: 'hat', name: '빨간 산타모자', price: 800, count: 4, color: '#c13c43', ink: '#fff4de', detail: '푹신한 흰 테두리와 방울을 단 산타모자.' },
+];
+export const MARKET_ITEMS = [...clothRounds.flat(), ...RARE_SCARVES, ...CHRISTMAS_ITEMS];
 export const EMPTY_STOCK = Object.freeze(Object.fromEntries(MARKET_ITEMS.map(item => [item.id, 0])));
-export const roundCloth = slot => clothRounds[slot-1] ?? firstCloth;
-export const roundStock = slot => ({ ...EMPTY_STOCK, ...Object.fromEntries(roundCloth(slot).map(item=>[item.id,item.count])) });
+export function roundCloth(slot, christmas = false) {
+  const regular = clothRounds[slot-1] ?? firstCloth;
+  return christmas ? [...regular, ...CHRISTMAS_ITEMS] : regular;
+}
+export const roundStock = (slot, christmas) => ({ ...EMPTY_STOCK, ...Object.fromEntries(roundCloth(slot, christmas).map(item=>[item.id,item.count])) });
 export const AVATAR_OPTIONS = {
   character: {
     classic: { name: '남성 캐릭터 · 기본', wardrobe: '남성 전용 소품' },

@@ -1,4 +1,5 @@
 import { AVATAR_OPTIONS, DEFAULT_LOOK, MAP, RARE_SCARVES, SCARF_STALL, SCARVES, SHOP_RADIUS, SPAWN, normalizeLook, roundCloth } from './catalog.mjs';
+import { CHRISTMAS_ITEMS } from './catalog.mjs';
 
 const ground = -0.09;
 const hex = (h) => { const n = parseInt(h.replace('#', ''), 16); return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; };
@@ -226,6 +227,24 @@ function drawProducts(mesh, stock, marketSlot) {
     // Reserve the same display position for every fabric even after a stack sells out.
     firstSlot+=item.count;
   }
+  for(const [index,item] of CHRISTMAS_ITEMS.entries()){
+    for(let i=0;i<(stock[item.id]??0);i++){
+      const x=-1.37+index*1.3+(i%2)*.39;
+      const z=1.55-Math.floor(i/2)*.26;
+      // Keep winter goods on a shelf so they do not overlap the regular stock.
+      mesh.box(scarfCounter,x,1.33,z,.32,.04,.22,'ac7951');
+      if(item.group==='hat'){
+        mesh.box(scarfCounter,x,1.37,z,.28,.047,.18,item.ink);
+        mesh.box(scarfCounter,x,1.417,z,.23,.106,.14,item.color);
+        mesh.box(scarfCounter,x+.04,1.523,z,.15,.078,.115,item.color);
+        mesh.gem(scarfCounter,x+.09,1.61,z,.052,item.ink);
+      }else{
+        mesh.box(scarfCounter,x,1.37,z,item.group==='scarf'?.3:.23,.07,.16,item.color);
+        mesh.box(scarfCounter,x,1.44,z+.03,.19,.012,.025,item.ink);
+        if(item.group==='mittens')mesh.box(scarfCounter,x+.128,1.37,z,.07,.064,.076,item.color);
+      }
+    }
+  }
   const rare=RARE_SCARVES.find(item=>stock[item.id]>0);
   if(rare){
     mesh.box(scarfCounter,2.20,.69,1.43,.34,.19,.27,'ba8044');
@@ -234,6 +253,36 @@ function drawProducts(mesh, stock, marketSlot) {
     mesh.box(scarfCounter,2.20,.981,1.46,.25,.006,.035,rare.ink);
     mesh.gem(scarfCounter,2.33,1.14,1.46,.062,'ffe6a3');
     mesh.gem(scarfCounter,2.09,1.08,1.47,.033,'f1c266');
+  }
+}
+
+function buildChristmasDecor(mesh) {
+  const bulbs=['ffe2a0','f2a0a1','b4edc2','fff3c8'];
+  for(const [centerX,z,size] of [[-4.72,-1.72,1],[1.94,-2.2,.84]]){
+    const tree=T(centerX,0,z);
+    mesh.disc(centerX,.018,z,.82*size,.58*size,'c8d7d9');
+    mesh.box(tree,0,0,0,.25*size,.54*size,.25*size,'72503a');
+    for(let tier=0;tier<4;tier++){
+      const width=(1.34-tier*.28)*size;
+      const y=(.36+tier*.38)*size;
+      mesh.box(tree,0,y,0,width,.4*size,width*.77,tier%2?'35654a':'244d3e');
+      mesh.box(tree,0,y+.4*size,0,width*.98,.043*size,width*.745,'dfebec');
+      for(const side of [-1,1])mesh.gem(tree,side*width*.36,y+.23*size,width*.38,.075*size,bulbs[(tier+(side>0?1:0))%bulbs.length]);
+    }
+    mesh.gem(tree,0,2.08*size,0,.20*size,'ffda79');
+    mesh.gem(tree,0,2.08*size,0,.11*size,'fff3d0');
+    for(const [x,d,y,color] of [[-.52,.43,.28,'ad383f'],[.44,.56,.34,'537e63']]){
+      mesh.box(tree,x,0,d,.35,y,.33,color);
+      mesh.box(tree,x,y,d,.05,.012,.34,'f6cf81');
+      mesh.box(tree,x,y+.013,d,.36,.012,.048,'f6cf81');
+    }
+  }
+  let previous;
+  for(let i=0;i<=22;i++){
+    const point=[-4.28+i*.238,3.55-.31*Math.sin(i*Math.PI/22),-1.84];
+    if(previous)mesh.segment(previous,point,.055,'355945');
+    mesh.gem(I,point[0],point[1]-.083,point[2],.068,bulbs[i%bulbs.length]);
+    previous=point;
   }
 }
 
@@ -419,6 +468,10 @@ export function createWorld(canvas, markers, onNearby) {
   }
   const world=new Mesh(), signs=[];buildScene(world,signs);
   const staticMesh=buffer(world.data), dynamicMesh=buffer([],gl.DYNAMIC_DRAW), productMesh=buffer([],gl.DYNAMIC_DRAW);
+  const decorations=new Mesh();
+  buildChristmasDecor(decorations);
+  const christmasMesh=buffer(decorations.data);
+  let christmas=false;
   let productVertices=0;
   function setStock(stock, marketSlot){
     const mesh=new Mesh();
@@ -519,6 +572,7 @@ export function createWorld(canvas, markers, onNearby) {
       character(dynamic,self.x,self.z,self.a,AVATAR_OPTIONS.coat[self.look.coat].color,0,motion?walk:0,self.look);
     }
     setView(programs[0]);draw(programs[0],staticMesh,world.data.length/6,6);
+    if(christmas)draw(programs[0],christmasMesh,decorations.data.length/6,6);
     draw(programs[0],productMesh,productVertices,6);
     gl.bindBuffer(gl.ARRAY_BUFFER,dynamicMesh);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(dynamic.data),gl.DYNAMIC_DRAW);
     draw(programs[0],dynamicMesh,dynamic.data.length/6,6);
@@ -607,6 +661,7 @@ export function createWorld(canvas, markers, onNearby) {
     },
     focusShop(active){shopFocused=active;},
     setStock,
+    setChristmas(active){christmas=active;},
     showRarePickup(pickup, node, remaining){
       if(rarePickup?.sentAt>=pickup.sentAt)return;
       rarePickup?.node.remove();
