@@ -52,7 +52,7 @@ test('Christmas goods sell through December 25 in Seoul and stay in the basket a
   assert.match(rejected.error,/이번 장에서 판매하지/);
 });
 
-test('Seollal goods replenish each round and sales finish after Korean Lunar New Year’s Day', t=>{
+test('each Seollal rare is limited to one per round and participates in rare rankings and pawn listings', t=>{
   const data=setup();t.after(data.close);
   const market=data.create();
   const opens=Date.parse('2027-01-01T00:00:00+09:00');
@@ -60,19 +60,31 @@ test('Seollal goods replenish each round and sales finish after Korean Lunar New
   const lastOpening=ends-3_600_000;
   assert.deepEqual([opens-1,opens,ends-1,ends].map(at=>marketSeason(at)?.id),[undefined,'seollal','seollal',undefined]);
   const guest=market.action({action:'join'},opens);
+  const other=market.action({action:'join'},opens);
   for(const [index,item] of SEOLLAL_ITEMS.entries()){
-    assert.equal(guest.stock[item.id],4);
-    const bought=market.action({action:'buy',token:guest.token,item:item.id},opens+500*(index+1));
-    assert.equal(bought.stock[item.id],3);
+    const at=opens+500*(index+1);
+    assert.equal(guest.stock[item.id],1);
+    const bought=market.action({action:'buy',token:guest.token,item:item.id,includeRareRanking:true},at);
+    assert.equal(bought.stock[item.id],0);
+    assert.equal(bought.rarePickup.item,item.id);
+    assert.equal(bought.rareRanking.count,index+1);
     assert.ok(bought.basket.some(entry=>entry.item===item.id));
+    assert.equal(market.action({action:'buy',token:other.token,item:item.id},at).status,409);
   }
   const lastMarket=market.action({action:'sync',token:guest.token},lastOpening);
-  for(const item of SEOLLAL_ITEMS)assert.equal(lastMarket.stock[item.id],4);
+  for(const item of SEOLLAL_ITEMS)assert.equal(lastMarket.stock[item.id],1);
   const nextMarket=market.action({action:'sync',token:guest.token},ends);
   assert.equal(nextMarket.basket.length,3);
   const rejected=market.action({action:'buy',token:guest.token,item:SEOLLAL_ITEMS[0].id},ends+500);
   assert.equal(rejected.status,409);
   assert.match(rejected.error,/이번 장에서 판매하지/);
+  const item=SEOLLAL_ITEMS[0];
+  const pawn=(action,price)=>market.action({action,token:guest.token,room:'lobby',item:item.id,price,includeRareRanking:true},ends+800);
+  assert.equal(pawn('pawn-sell').status,400);
+  assert.equal(pawn('pawn-list',item.price-1).status,400);
+  const listing=pawn('pawn-list',item.price);
+  assert.equal(listing.pawn.mine[0].item,item.id);
+  assert.equal(listing.rareRanking.count,3);
 });
 
 test('the Seoul calendar opens on every hour and closes ten minutes before the featured markets', ()=>{

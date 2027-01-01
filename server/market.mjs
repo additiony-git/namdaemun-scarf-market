@@ -1,6 +1,6 @@
-import { CHAT_FEED_MS, CHAT_LIMIT, CHAT_MS, EMPTY_STOCK, JUNK, LOBBY_CHAT_LIMIT, LOBBY_CHAT_MS, MAP, MARKET_CAPACITY, MARKET_EXIT_MS, MARKET_ITEMS, PAWN_LISTING_LIMIT, PAWN_MAX_PRICE, RARE_PICKUP_MS, RARE_SCARVES, ROUND_CURRENCY, SPAWN, chatText, fit, isNightMarket, lastMarketClose, marketPayment, marketRare, marketSession, niceName, normalizeLook, roundCloth, roundStock, seoulDay, seoulDayStart } from '../game/catalog.mjs';
+import { CHAT_FEED_MS, CHAT_LIMIT, CHAT_MS, EMPTY_STOCK, JUNK, LOBBY_CHAT_LIMIT, LOBBY_CHAT_MS, MAP, MARKET_CAPACITY, MARKET_EXIT_MS, MARKET_ITEMS, PAWN_LISTING_LIMIT, PAWN_MAX_PRICE, RARE_PICKUP_MS, ROUND_CURRENCY, SPAWN, chatText, fit, isNightMarket, lastMarketClose, marketPayment, marketRare, marketSession, niceName, normalizeLook, roundCloth, roundStock, seoulDay, seoulDayStart } from '../game/catalog.mjs';
 import { verifyGoogleCredential } from './google.mjs';
-import { marketSeason } from '../game/catalog.mjs';
+import { RARE_ITEMS, marketSeason } from '../game/catalog.mjs';
 
 const defaultName = '새내기 손님';
 const presenceMs = 30_000;
@@ -14,7 +14,7 @@ const guestChatCooldown = 3000;
 const loginChallengeMs = 10 * 60_000;
 const loginSessionMs = 90 * 86_400_000;
 const minute = 60_000;
-const rareIds = RARE_SCARVES.map(item => item.id);
+const rareIds = RARE_ITEMS.map(item => item.id);
 const rareParams = rareIds.map(() => '?').join(', ');
 const pawnActions = new Set(['pawn-sell', 'pawn-list', 'pawn-buy', 'pawn-cancel']);
 const pawnPageSize = 20;
@@ -341,7 +341,7 @@ export class Market {
     let used = 0;
     for (const { item, qty } of this.query('SELECT item, qty FROM cloth_sales WHERE round = ?', round)) {
       const remaining=Math.max(0,(stock[item]??0)-qty);
-      used+=(stock[item]??0)-remaining;
+      if(stock[item]>0)used+=qty;
       if(Object.hasOwn(stock,item))stock[item]=remaining;
     }
     // Before per-round sales, the night and test markets recorded rare sales by day.

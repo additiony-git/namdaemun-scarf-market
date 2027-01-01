@@ -1,7 +1,7 @@
-import { AVATAR_OPTIONS, CHAT_FEED_MS, CHAT_LIMIT, CHAT_MS, DEFAULT_LOOK, EMPTY_STOCK, FEATURED_MARKETS, JUNK, LINES, LOBBY_CHAT_LIMIT, LOBBY_CHAT_MS, MARKET_CAPACITY, MARKET_EXIT_MS, MARKET_ITEMS, PAWN_LISTING_LIMIT, PAWN_MAX_PRICE, RARE_PICKUP_MS, RARE_SCARVES, ROUND_CURRENCY, SCARVES, SPAWN, WAITING_LINES, avatarOptionsFor, chatText, isNightMarket, lastMarketClose, marketName, marketPayment, marketRare, marketSession, niceName, normalizeLook, roundCloth, roundStock, seoulDay, seoulDayStart } from './catalog.mjs';
+import { AVATAR_OPTIONS, CHAT_FEED_MS, CHAT_LIMIT, CHAT_MS, DEFAULT_LOOK, EMPTY_STOCK, FEATURED_MARKETS, JUNK, LINES, LOBBY_CHAT_LIMIT, LOBBY_CHAT_MS, MARKET_CAPACITY, MARKET_EXIT_MS, MARKET_ITEMS, PAWN_LISTING_LIMIT, PAWN_MAX_PRICE, RARE_PICKUP_MS, ROUND_CURRENCY, SCARVES, SPAWN, WAITING_LINES, avatarOptionsFor, chatText, isNightMarket, lastMarketClose, marketName, marketPayment, marketRare, marketSession, niceName, normalizeLook, roundCloth, roundStock, seoulDay, seoulDayStart } from './catalog.mjs';
 import { MARKET_API } from './config.mjs';
 import { createWorld, drawAvatarPreview } from './world.mjs';
-import { MARKET_SEASONS, marketSeason } from './catalog.mjs';
+import { MARKET_SEASONS, RARE_ITEMS, marketSeason } from './catalog.mjs';
 
 const shapes = {
   store: '<path d="M3 10v10h18V10M2 10l2-6h16l2 6M2 10c1 4 4 4 5 0 1 4 4 4 5 0 1 4 4 4 5 0 1 4 4 4 5 0M9 20v-5h6v5"/>',
@@ -151,11 +151,11 @@ function demo(action='sync', extra={}) {
     if(p.pawnCash<payment.cash)throw Error('지역화폐와 보유현금을 합쳐도 상품값이 부족해요.');
     if(payment.cash>(extra.cashLimit??0))throw Error('결제 금액이 바뀌었어요. 잔액을 확인하고 다시 눌러 주세요.');
     stock[item.id]--;
+    if(item.id===rare)data.rareSoldRound=session.round;
+    else data.stock[item.id]=stock[item.id];
     if(item.rare){
-      data.rareSoldRound=session.round;
       rarePickup={id:p.id,item:item.id,sentAt:now,expiresAt:now+RARE_PICKUP_MS};
     }
-    else data.stock[item.id]=stock[item.id];
     p.cash-=payment.regional;
     p.pawnCash-=payment.cash;
     p.collected++;
@@ -178,7 +178,7 @@ function demo(action='sync', extra={}) {
     event=item.name+' 매각 · 현금 '+format(amount)+'원을 받았어요.';
   }
   p.rank=p.collected?1:null;
-  const rareItems=data.basket.filter(entry=>RARE_SCARVES.some(item=>item.id===entry.item));
+  const rareItems=data.basket.filter(entry=>RARE_ITEMS.some(item=>item.id===entry.item));
   const rareCount=rareItems.reduce((sum,item)=>sum+item.qty,0);
   const rareRanking={rows:rareCount?[{id:p.id,name:p.name,collected:rareCount,items:rareItems}]:[],rank:rareCount?1:null,count:rareCount};
   const cashRanking={rows:p.pawnCash?[{id:p.id,name:p.name,balance:p.pawnCash}]:[],rank:p.pawnCash?1:null,count:p.pawnCash};
@@ -700,7 +700,7 @@ function tick(){
 function rankRows(list, unit){
   return list.map((p,i)=>{
     const items=p.items?.map(entry=>{
-      const item=RARE_SCARVES.find(item=>item.id===entry.item);
+      const item=RARE_ITEMS.find(item=>item.id===entry.item);
       return item?safe(item.name)+' × '+format(entry.qty):'';
     }).filter(Boolean).join(' · ');
     return '<li class="rank-row"><span class="rank-pos">'+(i+1)+'</span><span class="rank-face">'+icon('user')+'</span>'+
@@ -757,7 +757,7 @@ function itemPicture(item){
 }
 function showRarePickup(pickup){
   if(!world||!pickup)return;
-  const item=SCARVES.find(item=>item.rare&&item.id===pickup.item);
+  const item=RARE_ITEMS.find(item=>item.id===pickup.item);
   const remaining=Math.min(RARE_PICKUP_MS,pickup.expiresAt-(Date.now()+timeOffset));
   if(!item||!(remaining>0))return;
   const node=document.createElement('div');
@@ -830,7 +830,8 @@ function renderShop(){
   $('shop-stock').textContent='남은 상품 '+total+'개';
   const active=body.contains(document.activeElement)?document.activeElement.dataset:null;
   const canTrade=!acting&&['online','solo'].includes(mode);
-  body.innerHTML=items.filter(item=>counts[item.id]>0).map(item=>{
+  body.innerHTML=items.filter(item=>counts[item.id]>0||(filter==='season'&&item.rare)).map(item=>{
+    if(!counts[item.id])return itemRow(item,'이번 회차 판매 완료','<span class="item-price watch-soldout">품절</span>');
     const payment=marketPayment(item.price,model.player.cash);
     const affordable=(model.player.pawnCash??0)>=payment.cash;
     const paymentLabel=[
@@ -841,7 +842,8 @@ function renderShop(){
     const buy='<button class="primary" data-item="'+item.id+'" data-action="buy" data-cash-limit="'+payment.cash+
       '" aria-label="'+label+'" '+(!canTrade||!affordable?'disabled':'')+'>'+format(item.price)+'원 '+(affordable?'사기':'예산 부족')+'</button>';
     const unit=season?.items.includes(item)?'개':'장';
-    const detail=counts[item.id]+unit+' 남음 · '+item.detail;
+    const quantity=item.rare?'한정 '+counts[item.id]+unit:counts[item.id]+unit+' 남음';
+    const detail=quantity+' · '+item.detail;
     const paymentNote=affordable?'<span class="shop-payment">'+paymentLabel+'</span>':'';
     return itemRow(item,detail+paymentNote,buy);
   }).join('')||'<p class="empty">이 종류의 상품은 모두 나갔어요.</p>';
@@ -956,7 +958,7 @@ function pawnListingRows(pawn, canTrade){
   const mine=pawnTab==='mine';
   const listings=mine?pawn.mine:pawn.listings;
   const rows=listings.map(listing=>{
-    const item=RARE_SCARVES.find(rare=>rare.id===listing.item);
+    const item=RARE_ITEMS.find(rare=>rare.id===listing.item);
     if(!item)return '';
     const affordable=(model.player.pawnCash??0)>=listing.price;
     const disabled=!canTrade||(!mine&&!affordable)?' disabled':'';

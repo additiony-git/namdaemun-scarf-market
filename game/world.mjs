@@ -244,8 +244,9 @@ function drawProducts(mesh, stock, marketSlot) {
     for(let i=0;i<(stock[item.id]??0);i++){
       const x=-1.37+index*1.3+(i%2)*.39;
       const z=1.55-Math.floor(i/2)*.26;
-      // Keep winter goods on a shelf so they do not overlap the regular stock.
-      mesh.box(scarfCounter,x,1.33,z,.32,.04,.22,'ac7951');
+      // Keep seasonal goods on a shelf so they do not overlap the regular stock.
+      mesh.box(scarfCounter,x,1.33,z,.32,.04,.22,item.rare?'e1b86d':'ac7951');
+      if(item.rare)mesh.gem(scarfCounter,x+.19,1.56,z+.07,.036,'ffe6a3');
       if(item.group==='hat'){
         mesh.box(scarfCounter,x,1.37,z,.28,.047,.18,item.ink);
         mesh.box(scarfCounter,x,1.417,z,.23,.106,.14,item.color);

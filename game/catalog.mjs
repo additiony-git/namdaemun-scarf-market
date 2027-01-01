@@ -73,9 +73,9 @@ export const CHRISTMAS_ITEMS = [
   { id: 'christmas-hat', group: 'hat', name: '빨간 산타모자', price: 800, count: 4, color: '#c13c43', ink: '#fff4de', detail: '푹신한 흰 테두리와 방울을 단 산타모자.' },
 ];
 export const SEOLLAL_ITEMS = [
-  { id: 'seollal-jeogori', group: 'jeogori', name: '색동 저고리', price: 1400, count: 4, color: '#d35a51', ink: '#f7dfad', detail: '고운 색동 소매에 아이보리 동정을 두른 저고리.' },
-  { id: 'seollal-pouch', group: 'pouch', name: '자수 복주머니', price: 650, count: 4, color: '#a13f62', ink: '#ffdc8f', detail: '금빛 실로 복을 수놓고 매듭으로 여민 주머니.' },
-  { id: 'seollal-norigae', group: 'norigae', name: '옥빛 매듭 노리개', price: 900, count: 4, color: '#3c8c75', ink: '#edc677', detail: '옥빛 매듭과 금빛 술을 단 한복 장신구.' },
+  { id: 'seollal-jeogori', group: 'jeogori', name: '색동 저고리', price: 1400, count: 1, rare: true, color: '#d35a51', ink: '#f7dfad', detail: '고운 색동 소매에 아이보리 동정을 두른 저고리.' },
+  { id: 'seollal-pouch', group: 'pouch', name: '자수 복주머니', price: 650, count: 1, rare: true, color: '#a13f62', ink: '#ffdc8f', detail: '금빛 실로 복을 수놓고 매듭으로 여민 주머니.' },
+  { id: 'seollal-norigae', group: 'norigae', name: '옥빛 매듭 노리개', price: 900, count: 1, rare: true, color: '#3c8c75', ink: '#edc677', detail: '옥빛 매듭과 금빛 술을 단 한복 장신구.' },
 ];
 export const MARKET_SEASONS = [
   { id: 'christmas', label: '크리스마스', notice: '크리스마스 장터 · 12월 25일까지',
@@ -85,6 +85,7 @@ export const MARKET_SEASONS = [
 ];
 export const marketSeason = now => MARKET_SEASONS.find(season => now >= season.starts && now < season.ends);
 export const MARKET_ITEMS = [...clothRounds.flat(), ...RARE_SCARVES, ...MARKET_SEASONS.flatMap(season => season.items)];
+export const RARE_ITEMS = MARKET_ITEMS.filter(item => item.rare);
 export const EMPTY_STOCK = Object.freeze(Object.fromEntries(MARKET_ITEMS.map(item => [item.id, 0])));
 export function roundCloth(slot, season) {
   const regular = clothRounds[slot-1] ?? firstCloth;
