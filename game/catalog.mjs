@@ -67,21 +67,30 @@ const thirdCloth = [
   ]),
 ];
 const clothRounds = [firstCloth, secondCloth, thirdCloth];
-const christmasStart = Date.parse('2026-12-02T00:00:00+09:00');
-const christmasEnd = Date.parse('2026-12-26T00:00:00+09:00');
-export const isChristmasMarket = now => now >= christmasStart && now < christmasEnd;
 export const CHRISTMAS_ITEMS = [
   { id: 'christmas-mittens', group: 'mittens', name: '눈꽃 벙어리장갑', price: 850, count: 4, color: '#a82f3d', ink: '#fff0d5', detail: '손등에 하얀 눈꽃을 수놓은 벙어리장갑.' },
   { id: 'christmas-scarf', group: 'scarf', name: '겨울 솔잎 목도리', price: 950, count: 4, color: '#33654e', ink: '#f2dbad', pattern: 'stripe', detail: '솔잎빛 바탕에 크림색 줄무늬를 넣은 목도리.' },
   { id: 'christmas-hat', group: 'hat', name: '빨간 산타모자', price: 800, count: 4, color: '#c13c43', ink: '#fff4de', detail: '푹신한 흰 테두리와 방울을 단 산타모자.' },
 ];
-export const MARKET_ITEMS = [...clothRounds.flat(), ...RARE_SCARVES, ...CHRISTMAS_ITEMS];
+export const SEOLLAL_ITEMS = [
+  { id: 'seollal-jeogori', group: 'jeogori', name: '색동 저고리', price: 1400, count: 4, color: '#d35a51', ink: '#f7dfad', detail: '고운 색동 소매에 아이보리 동정을 두른 저고리.' },
+  { id: 'seollal-pouch', group: 'pouch', name: '자수 복주머니', price: 650, count: 4, color: '#a13f62', ink: '#ffdc8f', detail: '금빛 실로 복을 수놓고 매듭으로 여민 주머니.' },
+  { id: 'seollal-norigae', group: 'norigae', name: '옥빛 매듭 노리개', price: 900, count: 4, color: '#3c8c75', ink: '#edc677', detail: '옥빛 매듭과 금빛 술을 단 한복 장신구.' },
+];
+export const MARKET_SEASONS = [
+  { id: 'christmas', label: '크리스마스', notice: '크리스마스 장터 · 12월 25일까지',
+    starts: Date.parse('2026-12-02T00:00:00+09:00'), ends: Date.parse('2026-12-26T00:00:00+09:00'), items: CHRISTMAS_ITEMS },
+  { id: 'seollal', label: '설맞이', notice: '2027 새해 장터 · 2월 7일 설날까지',
+    starts: Date.parse('2027-01-01T00:00:00+09:00'), ends: Date.parse('2027-02-08T00:00:00+09:00'), items: SEOLLAL_ITEMS },
+];
+export const marketSeason = now => MARKET_SEASONS.find(season => now >= season.starts && now < season.ends);
+export const MARKET_ITEMS = [...clothRounds.flat(), ...RARE_SCARVES, ...MARKET_SEASONS.flatMap(season => season.items)];
 export const EMPTY_STOCK = Object.freeze(Object.fromEntries(MARKET_ITEMS.map(item => [item.id, 0])));
-export function roundCloth(slot, christmas = false) {
+export function roundCloth(slot, season) {
   const regular = clothRounds[slot-1] ?? firstCloth;
-  return christmas ? [...regular, ...CHRISTMAS_ITEMS] : regular;
+  return season ? [...regular, ...season.items] : regular;
 }
-export const roundStock = (slot, christmas) => ({ ...EMPTY_STOCK, ...Object.fromEntries(roundCloth(slot, christmas).map(item=>[item.id,item.count])) });
+export const roundStock = (slot, season) => ({ ...EMPTY_STOCK, ...Object.fromEntries(roundCloth(slot, season).map(item=>[item.id,item.count])) });
 export const AVATAR_OPTIONS = {
   character: {
     classic: { name: '남성 캐릭터 · 기본', wardrobe: '남성 전용 소품' },

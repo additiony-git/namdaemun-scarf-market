@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { Market, endpoint } from '../server/market.mjs';
-import { CHRISTMAS_ITEMS, isChristmasMarket } from '../game/catalog.mjs';
+import { CHRISTMAS_ITEMS, SEOLLAL_ITEMS, marketSeason } from '../game/catalog.mjs';
 import { CHAT_FEED_MS, CHAT_MS, DEFAULT_LOOK, LOBBY_CHAT_MS, MARKET_CAPACITY, MARKET_DURATION, MARKET_EXIT_MS, RARE_PICKUP_MS, RARE_SCARVES, ROUND_CURRENCY, marketRare, marketSession, roundCloth, roundStock, seoulDay } from '../game/catalog.mjs';
 
 const midnight=Date.parse('2026-11-08T00:00:00+09:00');
@@ -31,7 +31,7 @@ test('Christmas goods sell through December 25 in Seoul and stay in the basket a
   const opens=Date.parse('2026-12-02T00:00:00+09:00');
   const ends=Date.parse('2026-12-26T00:00:00+09:00');
   const lastOpening=ends-3_600_000;
-  assert.deepEqual([opens-1,opens,ends-1,ends].map(isChristmasMarket),[false,true,true,false]);
+  assert.deepEqual([opens-1,opens,ends-1,ends].map(at=>marketSeason(at)?.id),[undefined,'christmas','christmas',undefined]);
   for(const {id,count} of CHRISTMAS_ITEMS){
     assert.equal(market.inventory(opens).stock[id],count);
     assert.equal(market.inventory(lastOpening).stock[id],count);
@@ -48,6 +48,29 @@ test('Christmas goods sell through December 25 in Seoul and stay in the basket a
   const next=market.action({action:'sync',token:guest.token},ends);
   assert.equal(next.basket.length,3);
   const rejected=market.action({action:'buy',token:guest.token,item:hat.id},ends+500);
+  assert.equal(rejected.status,409);
+  assert.match(rejected.error,/이번 장에서 판매하지/);
+});
+
+test('Seollal goods replenish each round and sales finish after Korean Lunar New Year’s Day', t=>{
+  const data=setup();t.after(data.close);
+  const market=data.create();
+  const opens=Date.parse('2027-01-01T00:00:00+09:00');
+  const ends=Date.parse('2027-02-08T00:00:00+09:00');
+  const lastOpening=ends-3_600_000;
+  assert.deepEqual([opens-1,opens,ends-1,ends].map(at=>marketSeason(at)?.id),[undefined,'seollal','seollal',undefined]);
+  const guest=market.action({action:'join'},opens);
+  for(const [index,item] of SEOLLAL_ITEMS.entries()){
+    assert.equal(guest.stock[item.id],4);
+    const bought=market.action({action:'buy',token:guest.token,item:item.id},opens+500*(index+1));
+    assert.equal(bought.stock[item.id],3);
+    assert.ok(bought.basket.some(entry=>entry.item===item.id));
+  }
+  const lastMarket=market.action({action:'sync',token:guest.token},lastOpening);
+  for(const item of SEOLLAL_ITEMS)assert.equal(lastMarket.stock[item.id],4);
+  const nextMarket=market.action({action:'sync',token:guest.token},ends);
+  assert.equal(nextMarket.basket.length,3);
+  const rejected=market.action({action:'buy',token:guest.token,item:SEOLLAL_ITEMS[0].id},ends+500);
   assert.equal(rejected.status,409);
   assert.match(rejected.error,/이번 장에서 판매하지/);
 });

@@ -1,5 +1,5 @@
 import { AVATAR_OPTIONS, DEFAULT_LOOK, MAP, RARE_SCARVES, SCARF_STALL, SCARVES, SHOP_RADIUS, SPAWN, normalizeLook, roundCloth } from './catalog.mjs';
-import { CHRISTMAS_ITEMS } from './catalog.mjs';
+import { MARKET_SEASONS } from './catalog.mjs';
 
 const ground = -0.09;
 const hex = (h) => { const n = parseInt(h.replace('#', ''), 16); return [(n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; };
@@ -86,6 +86,19 @@ function character(m, x,z,angle, coat, type, phase=0, look=DEFAULT_LOOK) {
   }
   if (type===0) {
     dressVisitor(m,t,look,walk);
+  } else if(type===3) {
+    m.box(t,0,1.02,-.022,.365,.18,.30,'2d2b42');
+    m.box(t,0,.96,-.16,.26,.18,.075,'34304b');
+    m.segment(t(-.15,.758,.155),t(.04,.605,.158),.054,'f9ecd6');
+    m.segment(t(.145,.758,.155),t(.04,.605,.158),.054,'f9ecd6');
+    m.segment(t(.04,.605,.165),t(-.063,.43,.172),.047,'fae5ba');
+    for(const sleeve of [-.28,.28]){
+      for(const [index,color] of ['d9a855','bc4e59','629686','53436c'].entries()){
+        m.box(t,sleeve,.415+index*.046,0,.142,.045,.172,color);
+      }
+    }
+    m.segment(t(.05,.61,.181),t(.16,.66,.183),.034,'9b313f');
+    m.segment(t(.05,.61,.181),t(.13,.49,.183),.034,'9b313f');
   } else {
     m.box(t,0,1.025,0,.39,.135,.335,type===1?'332e2c':'9f5956');
     m.box(t,0,1.019,.10,.425,.045,.36,type===1?'3b3332':'ba7769');
@@ -227,7 +240,7 @@ function drawProducts(mesh, stock, marketSlot) {
     // Reserve the same display position for every fabric even after a stack sells out.
     firstSlot+=item.count;
   }
-  for(const [index,item] of CHRISTMAS_ITEMS.entries()){
+  for(const {items} of MARKET_SEASONS)for(const [index,item] of items.entries()){
     for(let i=0;i<(stock[item.id]??0);i++){
       const x=-1.37+index*1.3+(i%2)*.39;
       const z=1.55-Math.floor(i/2)*.26;
@@ -238,6 +251,19 @@ function drawProducts(mesh, stock, marketSlot) {
         mesh.box(scarfCounter,x,1.417,z,.23,.106,.14,item.color);
         mesh.box(scarfCounter,x+.04,1.523,z,.15,.078,.115,item.color);
         mesh.gem(scarfCounter,x+.09,1.61,z,.052,item.ink);
+      }else if(item.group==='jeogori'){
+        mesh.box(scarfCounter,x,1.37,z,.23,.08,.16,item.color);
+        for(const side of [-1,1])for(const [stripe,color] of ['db9a50','6f9f87','775581'].entries()){
+          mesh.box(scarfCounter,x+side*(.095+stripe*.025),1.435,z,.025,.013,.138,color);
+        }
+        mesh.segment(scarfCounter(x-.09,1.46,z-.05),scarfCounter(x+.015,1.46,z+.06),.021,item.ink);
+      }else if(item.group==='pouch'){
+        mesh.box(scarfCounter,x,1.37,z,.21,.105,.14,item.color);
+        mesh.box(scarfCounter,x,1.475,z,.15,.035,.115,item.color);
+        mesh.gem(scarfCounter,x,1.446,z+.072,.035,item.ink);
+      }else if(item.group==='norigae'){
+        mesh.gem(scarfCounter,x,1.43,z-.02,.075,item.color);
+        for(const dx of [-.042,0,.042])mesh.box(scarfCounter,x+dx,1.373,z+.041,.019,.027,.09,item.ink);
       }else{
         mesh.box(scarfCounter,x,1.37,z,item.group==='scarf'?.3:.23,.07,.16,item.color);
         mesh.box(scarfCounter,x,1.44,z+.03,.19,.012,.025,item.ink);
@@ -283,6 +309,29 @@ function buildChristmasDecor(mesh) {
     if(previous)mesh.segment(previous,point,.055,'355945');
     mesh.gem(I,point[0],point[1]-.083,point[2],.068,bulbs[i%bulbs.length]);
     previous=point;
+  }
+}
+
+function buildSeollalDecor(mesh) {
+  const ribbons=['bd4c56','edb460','599084','6579a0','b67da0'];
+  for(const [index,x] of [-4.19,-3.23,-2.27,-1.31,-.35,.61].entries()){
+    const y=3.46+.18*Math.abs(index-2.5)/2.5;
+    mesh.segment([x,y+.42,-1.83],[x,y+.20,-1.83],.025,'99683f');
+    mesh.box(I,x,y-.22,-1.83,.31,.42,.25,ribbons[index%ribbons.length]);
+    for(const dx of [-.105,0,.105])mesh.box(I,x+dx,y-.18,-1.695,.016,.33,.02,'ffcb76');
+    mesh.box(I,x,y+.19,-1.83,.23,.06,.22,'d2a45d');
+    mesh.box(I,x,y-.25,-1.83,.22,.055,.22,'d2a45d');
+    mesh.segment([x,y-.25,-1.83],[x,y-.4,-1.83],.039,'c1644d');
+  }
+  for(const [x,z] of [[-4.57,-1.47],[1.22,-1.73]]){
+    const panel=T(x,0,z,-.08);
+    for(const side of [-1,1])mesh.box(panel,side*.34,0,0,.075,1.84,.11,'6f3e30');
+    for(const [index,color] of ribbons.entries()){
+      mesh.box(panel,0,.28+index*.248,0,.63,.248,.04,color);
+    }
+    mesh.box(panel,0,1.52,0,.76,.06,.12,'d4a667');
+    mesh.box(panel,0,.22,0,.76,.06,.12,'d4a667');
+    mesh.gem(panel,0,.944,.032,.18,'ffe3a1');
   }
 }
 
@@ -425,7 +474,6 @@ function buildScene(m, signs) {
       if(i%4===0&&i>0&&i<22&&za!==6.55) m.face([[x+.07,y,z],[x+.35,y,z-.035],[x+.25,y-.26,z-.035]],pick(['e6a263','bc6052','8f9d80','b58796']),false);
     }
   }
-  character(m,vendorPosition[0],vendorPosition[2],.22,'5c4838',1);
   for(const [x,z,a,c] of [[-4.22,1.2,.67,'ac6755'],[2.44,-1.27,-.5,'7b9081'],[-4.9,-4.35,.1,'c69c70'],[-3.72,5.25,1.3,'b59b77'],[3.33,5.68,-.6,'8c718c'],[.57,-4.65,-1.1,'9b755c']]) character(m,x,z,a,c,2);
 }
 
@@ -468,10 +516,20 @@ export function createWorld(canvas, markers, onNearby) {
   }
   const world=new Mesh(), signs=[];buildScene(world,signs);
   const staticMesh=buffer(world.data), dynamicMesh=buffer([],gl.DYNAMIC_DRAW), productMesh=buffer([],gl.DYNAMIC_DRAW);
-  const decorations=new Mesh();
-  buildChristmasDecor(decorations);
-  const christmasMesh=buffer(decorations.data);
-  let christmas=false;
+  const sceneVariants={
+    normal:new Mesh(),
+    christmas:new Mesh(),
+    seollal:new Mesh(),
+  };
+  for(const [id,mesh] of Object.entries(sceneVariants)){
+    const seollal=id==='seollal';
+    character(mesh,vendorPosition[0],vendorPosition[2],.22,seollal?'c65858':'5c4838',seollal?3:1);
+    if(seollal)buildSeollalDecor(mesh);
+    if(id==='christmas')buildChristmasDecor(mesh);
+  }
+  const seasonalMeshes=Object.fromEntries(Object.entries(sceneVariants).map(([id,mesh])=>
+    [id,{buffer:buffer(mesh.data),vertices:mesh.data.length/6}]));
+  let sceneSeason=seasonalMeshes.normal;
   let productVertices=0;
   function setStock(stock, marketSlot){
     const mesh=new Mesh();
@@ -572,7 +630,7 @@ export function createWorld(canvas, markers, onNearby) {
       character(dynamic,self.x,self.z,self.a,AVATAR_OPTIONS.coat[self.look.coat].color,0,motion?walk:0,self.look);
     }
     setView(programs[0]);draw(programs[0],staticMesh,world.data.length/6,6);
-    if(christmas)draw(programs[0],christmasMesh,decorations.data.length/6,6);
+    draw(programs[0],sceneSeason.buffer,sceneSeason.vertices,6);
     draw(programs[0],productMesh,productVertices,6);
     gl.bindBuffer(gl.ARRAY_BUFFER,dynamicMesh);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(dynamic.data),gl.DYNAMIC_DRAW);
     draw(programs[0],dynamicMesh,dynamic.data.length/6,6);
@@ -661,7 +719,7 @@ export function createWorld(canvas, markers, onNearby) {
     },
     focusShop(active){shopFocused=active;},
     setStock,
-    setChristmas(active){christmas=active;},
+    setSeason(id){sceneSeason=seasonalMeshes[id]??seasonalMeshes.normal;},
     showRarePickup(pickup, node, remaining){
       if(rarePickup?.sentAt>=pickup.sentAt)return;
       rarePickup?.node.remove();

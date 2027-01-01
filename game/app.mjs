@@ -1,7 +1,7 @@
 import { AVATAR_OPTIONS, CHAT_FEED_MS, CHAT_LIMIT, CHAT_MS, DEFAULT_LOOK, EMPTY_STOCK, FEATURED_MARKETS, JUNK, LINES, LOBBY_CHAT_LIMIT, LOBBY_CHAT_MS, MARKET_CAPACITY, MARKET_EXIT_MS, MARKET_ITEMS, PAWN_LISTING_LIMIT, PAWN_MAX_PRICE, RARE_PICKUP_MS, RARE_SCARVES, ROUND_CURRENCY, SCARVES, SPAWN, WAITING_LINES, avatarOptionsFor, chatText, isNightMarket, lastMarketClose, marketName, marketPayment, marketRare, marketSession, niceName, normalizeLook, roundCloth, roundStock, seoulDay, seoulDayStart } from './catalog.mjs';
 import { MARKET_API } from './config.mjs';
 import { createWorld, drawAvatarPreview } from './world.mjs';
-import { CHRISTMAS_ITEMS, isChristmasMarket } from './catalog.mjs';
+import { MARKET_SEASONS, marketSeason } from './catalog.mjs';
 
 const shapes = {
   store: '<path d="M3 10v10h18V10M2 10l2-6h16l2 6M2 10c1 4 4 4 5 0 1 4 4 4 5 0 1 4 4 4 5 0 1 4 4 4 5 0M9 20v-5h6v5"/>',
@@ -71,11 +71,16 @@ let lastLine='', filter='all', sendingChat=false;
 let watchVendorSignature='';
 const seenChat=new Set();
 const products=[...MARKET_ITEMS,...JUNK];
-const christmasLines=[
+const seasonalLines={christmas:[
   '메리 크리스마스여! 목도리 둘둘 감고 장 구경하고 가요!',
   '벙어리장갑 끼면 손이 따숩지. 산타모자도 한 번 봐요!',
   ...LINES,
-];
+],seollal:[
+  '새해 복 많이 받아요! 색동 저고리 한 벌 구경하고 가요!',
+  '복주머니 챙겨 가요. 좋은 일만 잔뜩 담으라고!',
+  '오늘은 나도 한복 차려입었지. 옥빛 노리개도 보고 가요!',
+  ...LINES,
+]};
 const partLabels={character:'캐릭터',hat:'머리 소품',coat:'옷',bag:'가방',scarf:'목에 두른 스카프'};
 const openingTime=new Intl.DateTimeFormat('ko-KR',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 const closedStock=EMPTY_STOCK;
@@ -102,9 +107,9 @@ function demo(action='sync', extra={}) {
   const now=Date.now();
   const session=marketSession(now);
   const rare=session.open?marketRare(session)?.id??null:null;
-  const christmas=isChristmasMarket(now);
-  const assortment=roundCloth(session.slot,christmas);
-  const initial=roundStock(session.slot,christmas);
+  const season=marketSeason(now);
+  const assortment=roundCloth(session.slot,season);
+  const initial=roundStock(session.slot,season);
   const day=seoulDay(now);
   if(data.player.name==='새내기 상인')data.player.name='새내기 손님';
   let currencyGrant;
@@ -379,7 +384,7 @@ function setInventory(data){
   if(inventory&&data.revision<=inventory.revision)return;
   const previous=marketAvailability();
   const previousNext=inventory&&nextSaleAt();
-  inventory={stock:data.stock,revision:data.revision,round:data.round,slot:data.slot,nextSlot:data.nextSlot,next:data.next,open:data.open,closes:data.closes,testing:Boolean(data.testing),rare:data.rare,christmas:isChristmasMarket(data.now)};
+  inventory={stock:data.stock,revision:data.revision,round:data.round,slot:data.slot,nextSlot:data.nextSlot,next:data.next,open:data.open,closes:data.closes,testing:Boolean(data.testing),rare:data.rare,season:marketSeason(data.now)};
   const current=marketAvailability();
   const becameSoldout=previous==='selling'&&current==='soldout';
   if(soldoutPreview&&(!inventory.testing||becameSoldout))setSoldoutPreview(false);
@@ -650,10 +655,14 @@ function handleRoundEnd(now){
 }
 function tick(){
   const now=Date.now()+timeOffset, session=scheduleAt(now);
-  const christmas=isChristmasMarket(now);
-  $('stage').classList.toggle('christmas-market',christmas);
-  $('christmas-notice').hidden=!christmas;
-  world?.setChristmas(christmas);
+  const season=marketSeason(now);
+  const stage=$('stage');
+  if(stage.dataset.season!==(season?.id??'')){
+    stage.dataset.season=season?.id??'';
+    $('season-notice').textContent=season?.notice??'';
+    $('season-notice').hidden=!season;
+    world?.setSeason(season?.id);
+  }
   if(handleRoundEnd(now)){
     if(!enteredMarket&&!watchingMarket)renderEntrance(session,now);
     return;
@@ -739,8 +748,8 @@ function open(type, tab='avatar'){
   if(endpoint&&(type==='rank'||type==='pawn'))queue(0);
 }
 function itemPicture(item){
-  if(item.group==='mittens'||item.group==='hat'){
-    return '<span class="item-pic" aria-hidden="true"><span class="winter-item '+item.group+'" style="--cloth:'+item.color+';--ink:'+item.ink+'"></span></span>';
+  if(['mittens','hat','jeogori','pouch','norigae'].includes(item.group)){
+    return '<span class="item-pic" aria-hidden="true"><span class="season-item-icon '+item.group+'" style="--cloth:'+item.color+';--ink:'+item.ink+'"></span></span>';
   }
   return item.pattern
     ? '<span class="item-pic" aria-hidden="true"><span class="swatch '+item.pattern+'" style="--cloth:'+item.color+';--ink:'+item.ink+'"></span></span>'
@@ -758,7 +767,8 @@ function showRarePickup(pickup){
 }
 function itemRow(item, detail, end){
   const rare=item.rare?'<span class="rare-tag"><span aria-hidden="true">✦</span> 레어</span>':'';
-  const seasonal=CHRISTMAS_ITEMS.includes(item)?'<span class="christmas-item-tag">크리스마스</span>':'';
+  const season=MARKET_SEASONS.find(event=>event.items.includes(item));
+  const seasonal=season?'<span class="season-item-tag">'+season.label+'</span>':'';
   return '<div class="item'+(item.rare?' rare-item':'')+'">'+itemPicture(item)+'<span class="item-info"><strong>'+item.name+rare+seasonal+'</strong><small>'+detail+'</small></span>'+end+'</div>';
 }
 function openShop(){
@@ -805,15 +815,17 @@ function renderShop(){
     body.innerHTML='<div class="shop-closed shop-soldout"><span class="closed-tag">'+label+'</span><strong>이번 장 완판!</strong><p>다음 장은 '+openingTime.format(nextSaleAt())+'에 열려요. <span>한국 시간</span></p></div>';
     return;
   }
-  $('christmas-filter').hidden=!inventory.christmas;
-  if(filter==='christmas'&&!inventory.christmas)filter='all';
+  const season=inventory.season;
+  $('season-filter').hidden=!season;
+  $('season-filter').textContent=season?.label??'';
+  if(filter==='season'&&!season)filter='all';
   for(const button of $('shop-filters').querySelectorAll('button'))button.setAttribute('aria-pressed',String(button.dataset.filter===filter));
   const counts=inventory.stock;
   const rare=SCARVES.find(item=>item.id===inventory.rare);
   const rareLabel=$('round-rare');
   if(rare)rareLabel.textContent='✦ 이번 장 레어 · '+rare.name+' · '+(counts[rare.id]?'한정 1장':'품절');
-  const regular=roundCloth(inventory.slot,inventory.christmas);
-  const items=filter==='christmas'?CHRISTMAS_ITEMS:(rare?[rare,...regular]:regular).filter(item=>filter==='all'||item.group===filter);
+  const regular=roundCloth(inventory.slot,season);
+  const items=filter==='season'?season.items:(rare?[rare,...regular]:regular).filter(item=>filter==='all'||item.group===filter);
   const total=MARKET_ITEMS.reduce((sum,item)=>sum+(counts[item.id]??0),0);
   $('shop-stock').textContent='남은 상품 '+total+'개';
   const active=body.contains(document.activeElement)?document.activeElement.dataset:null;
@@ -828,7 +840,7 @@ function renderShop(){
     const label=affordable?item.name+' 사기 · '+paymentLabel:item.name+' · 예산 부족';
     const buy='<button class="primary" data-item="'+item.id+'" data-action="buy" data-cash-limit="'+payment.cash+
       '" aria-label="'+label+'" '+(!canTrade||!affordable?'disabled':'')+'>'+format(item.price)+'원 '+(affordable?'사기':'예산 부족')+'</button>';
-    const unit=CHRISTMAS_ITEMS.includes(item)?'개':'장';
+    const unit=season?.items.includes(item)?'개':'장';
     const detail=counts[item.id]+unit+' 남음 · '+item.detail;
     const paymentNote=affordable?'<span class="shop-payment">'+paymentLabel+'</span>':'';
     return itemRow(item,detail+paymentNote,buy);
@@ -1060,7 +1072,7 @@ function renderSpectator(rotateVendor=false){
     const list=$('watch-stock');
     const scrollTop=list.scrollTop;
     const rareItem=current?MARKET_ITEMS.find(item=>item.id===watchStatus.rare):undefined;
-    const items=current?[...(rareItem?[rareItem]:[]),...roundCloth(session.slot,isChristmasMarket(watchStatus.now))]:[];
+    const items=current?[...(rareItem?[rareItem]:[]),...roundCloth(session.slot,marketSeason(watchStatus.now))]:[];
     const rows=items.map(item=>{
       const quantity=stock[item.id]??0;
       const status=quantity?quantity+'개 남음':'품절';
@@ -1254,7 +1266,8 @@ function line(state=displayedAvailability(),next=inventory?.next){
   if(state==='soldout')message='이건 아닌 거 같아… 벌써 다 팔렸네! 다음 장에 다시 와요!';
   else if(state==='loading')message='매대 상황을 확인하는 중이여.';
   else{
-    const lines=state==='waiting'?WAITING_LINES:isChristmasMarket(Date.now()+timeOffset)?christmasLines:LINES;
+    const season=marketSeason(Date.now()+timeOffset);
+    const lines=state==='waiting'?WAITING_LINES:(seasonalLines[season?.id]??LINES);
     const choices=lines.filter(text=>text!==lastLine);
     message=choices[Math.floor(Math.random()*choices.length)];
     lastLine=message;

@@ -79,7 +79,7 @@ canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%
   line-height: 1.2;
 }
 .christmas-snow { display: none; }
-.christmas-market .christmas-snow {
+.stage[data-season=christmas] .christmas-snow {
   display: block; position: absolute; inset: 0; pointer-events: none;
   background-image: radial-gradient(circle at 17px 21px,#fff6e1 0 1.4px,transparent 2.1px),
     radial-gradient(circle at 37px 54px,#fffcf4c9 0 1px,transparent 1.7px),
@@ -87,28 +87,50 @@ canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%
   background-size: 101px 127px, 79px 97px, 149px 157px;
   opacity: .65; animation: christmas-snowfall 24s linear infinite;
 }
-.christmas-market > .christmas-snow { z-index: 1; }
-.christmas-market .entrance > .christmas-snow { z-index: -1; }
+.stage[data-season=christmas] > .christmas-snow { z-index: 1; }
+.stage[data-season=christmas] .entrance > .christmas-snow { z-index: -1; }
 @keyframes christmas-snowfall {
   to { background-position: 101px 254px, 79px 194px, 149px 314px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .christmas-market .christmas-snow { animation: none; }
+  .stage[data-season=christmas] .christmas-snow { animation: none; }
 }
-#christmas-notice {
+#season-notice {
   display: table; margin: 6px auto 0; padding: 4px 8px; border: 1px solid #d9b680;
   border-radius: 5px; color: #fff2d5; background: #264436; font-size: 11px; font-weight: 850;
 }
-#christmas-notice span { margin-right: 2px; color: #e4f8ff; }
-.christmas-market .entrance h1 span + span {
+.stage[data-season=christmas] .entrance h1 span + span {
   color: #f9d6c2;
   text-shadow: 0 -.02em #fff6e6, 0 .05em #d54a42, 0 .08em #b43737, 0 .12em #842a34, 0 .16em #532329, 0 .19em #2f131d;
 }
-.christmas-market .market-preview--active { border-color: #c7dcab; }
-.christmas-market .enter-market:not(:disabled) {
+.stage[data-season=christmas] .market-preview--active { border-color: #c7dcab; }
+.stage[data-season=christmas] .enter-market:not(:disabled) {
   color: #fff8e8; border-color: #edc4a3; background: linear-gradient(#b74847,#872934);
   box-shadow: inset 0 0 0 2px #edbc6e50, 0 5px #682e2b, 0 8px #2b1016, 0 10px 35px #190912c9;
   text-shadow: 0 1px #541726;
+}
+.stage[data-season=seollal] {
+  --silk-stripes: repeating-linear-gradient(90deg,#e3bb72 0 16px,#b95363 16px 32px,#d394a4 32px 48px,#559687 48px 64px,#6878a1 64px 80px);
+}
+.stage[data-season=seollal] .entrance::before {
+  background: linear-gradient(180deg,#20192cef,transparent 50%,#21172cd9),
+    radial-gradient(ellipse at center,transparent 29%,#40223366);
+}
+.stage[data-season=seollal] .entrance h1 span + span {
+  color: #ffe5b4;
+  text-shadow: 0 -.02em #fff6db, 0 .05em #d99c69, 0 .08em #ae6377, 0 .12em #854658, 0 .16em #522c51, 0 .19em #2c1936;
+}
+.stage[data-season=seollal] #season-notice {
+  padding: 7px 9px 4px; color: #fff2d5; border-color: #dfb788;
+  background: var(--silk-stripes) top / 100% 3px no-repeat, #583747;
+}
+.stage[data-season=seollal] .enter-market:not(:disabled) {
+  color: #fff4d8; border-color: #deb781; background: linear-gradient(#8d4e69,#60324f);
+  box-shadow: inset 0 0 0 2px #e9be7740, 0 5px #4f2941, 0 8px #271b32, 0 10px 35px #190912c9;
+  text-shadow: 0 1px #411d39;
+}
+.stage[data-season=seollal] .shop {
+  background: var(--silk-stripes) top / 100% 4px no-repeat, var(--glass);
 }
 .entrance-deck {
   display: grid; justify-items: stretch; gap: 7px; width: min(556px, 100%);
@@ -594,16 +616,26 @@ kbd { display: inline-grid; place-items: center; min-width: 21px; height: 22px; 
 .item-info strong, .item-info small { display: block; }
 .item-info strong { font-size: 13px; }
 .item-info small { margin-top: 3px; color: var(--muted); font-size: 11px; line-height: 1.4; }
-.christmas-item-tag {
+.season-item-tag {
   display: inline-block; margin-left: 4px; padding: 1px 4px; border: 1px solid #75916f;
   border-radius: 4px; color: #e2f3d2; background: #314936; font-size: 9px; white-space: nowrap;
 }
-.winter-item { position: relative; display: block; background: var(--cloth); }
-.winter-item.mittens { width: 15px; height: 22px; border-radius: 9px 9px 3px 3px; border-bottom: 4px solid var(--ink); transform: rotate(-22deg); }
-.winter-item.mittens::before { content: ""; position: absolute; right: -5px; bottom: 2px; width: 8px; height: 11px; border-radius: 5px; background: var(--cloth); }
-.winter-item.mittens::after { content: "✦"; position: absolute; inset: 1px 0 auto; color: var(--ink); font-size: 11px; text-align: center; }
-.winter-item.hat { width: 23px; height: 15px; margin-top: 3px; border-radius: 90% 90% 3px 3px; border-bottom: 5px solid var(--ink); transform: rotate(-12deg); }
-.winter-item.hat::after { content: ""; position: absolute; width: 7px; height: 7px; right: 0; top: -4px; border-radius: 50%; background: var(--ink); }
+.season-item-icon { position: relative; display: block; background: var(--cloth); }
+.season-item-icon.mittens { width: 15px; height: 22px; border-radius: 9px 9px 3px 3px; border-bottom: 4px solid var(--ink); transform: rotate(-22deg); }
+.season-item-icon.mittens::before { content: ""; position: absolute; right: -5px; bottom: 2px; width: 8px; height: 11px; border-radius: 5px; background: var(--cloth); }
+.season-item-icon.mittens::after { content: "✦"; position: absolute; inset: 1px 0 auto; color: var(--ink); font-size: 11px; text-align: center; }
+.season-item-icon.hat { width: 23px; height: 15px; margin-top: 3px; border-radius: 90% 90% 3px 3px; border-bottom: 5px solid var(--ink); transform: rotate(-12deg); }
+.season-item-icon.hat::after { content: ""; position: absolute; width: 7px; height: 7px; right: 0; top: -4px; border-radius: 50%; background: var(--ink); }
+.season-item-icon.jeogori {
+  width: 30px; height: 23px;
+  background: linear-gradient(55deg,transparent 43%,var(--ink) 44% 53%,transparent 54%) center top / 12px 16px no-repeat,
+    linear-gradient(90deg,#d5975a 9%,#62a28f 9% 18%,var(--cloth) 18% 82%,#62a28f 82% 91%,#d5975a 91%);
+  clip-path: polygon(0 14%,33% 0,50% 12%,67% 0,100% 14%,100% 74%,76% 74%,76% 100%,24% 100%,24% 74%,0 74%);
+}
+.season-item-icon.pouch { width: 21px; height: 23px; border-radius: 6px 6px 9px 9px; border-top: 4px solid var(--ink); }
+.season-item-icon.pouch::after { content: "福"; display: block; color: var(--ink); text-align: center; font-size: 11px; line-height: 17px; }
+.season-item-icon.norigae { width: 14px; height: 14px; margin-top: -8px; border: 2px solid var(--ink); border-radius: 5px; }
+.season-item-icon.norigae::after { content: ""; position: absolute; top: 100%; left: 2px; width: 6px; height: 10px; background: repeating-linear-gradient(90deg,var(--ink) 0 1px,#b9644f 1px 2px); }
 .shop-payment { display: block; margin-top: 3px; color: #e3edbc; font-weight: 750; word-break: keep-all; }
 .item-price { color: var(--gold); font-size: 12px; font-weight: 800; white-space: nowrap; }
 .primary { padding: 6px 8px; border-radius: 6px; font-size: 11px; font-weight: 900; white-space: nowrap; }
